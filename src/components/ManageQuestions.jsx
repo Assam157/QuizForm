@@ -1,7 +1,7 @@
  import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
-const API_BASE = "http://localhost:3000";
+const API_BASE = "https://backendforquiz.onrender.com";
 
 function ManageQuestions() {
   const navigate = useNavigate();
