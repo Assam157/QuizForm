@@ -1,7 +1,7 @@
  import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
-const API_BASE = "https://backendforquiz.onrender.com";
+const API_BASE = "https://quizappbackend-xngu.onrender.com";
 
 function ManageQuestions() {
   const navigate = useNavigate();
