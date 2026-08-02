@@ -23,7 +23,7 @@ function AdminConfig() {
 
   // Load config
   useEffect(() => {
-    fetch("http://localhost:3000/admin/config")
+    fetch("https://backendforquiz.onrender.com/admin/config")
       .then((r) => r.json())
       .then((data) => {
         if (data.success) {
@@ -55,8 +55,8 @@ function AdminConfig() {
     const fetchStatus = async () => {
       try {
         const [timeRes, statusRes] = await Promise.all([
-          fetch("http://localhost:3000/servertime"),
-          fetch("http://localhost:3000/quiz-status"),
+          fetch("https://backendforquiz.onrender.com/servertime"),
+          fetch("https://backendforquiz.onrender.com/quiz-status"),
         ]);
         const timeData = await timeRes.json();
         const statusData = await statusRes.json();
@@ -163,7 +163,7 @@ function AdminConfig() {
       registrationFields,
     };
 
-    const res = await fetch("http://localhost:3000/admin/config", {
+    const res = await fetch("https://backendforquiz.onrender.com/admin/config", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -182,7 +182,7 @@ function AdminConfig() {
     if (!window.confirm("Reset exam to start 5 minutes from now? This will clear CSV and reset ranks.")) return;
     setResetting(true);
     try {
-      const res = await fetch("http://localhost:3000/admin/reset-exam", { method: "POST" });
+      const res = await fetch("https://backendforquiz.onrender.com/admin/reset-exam", { method: "POST" });
       if (!res.ok) {
         let errorMsg = `HTTP ${res.status} ${res.statusText}`;
         try {
@@ -210,7 +210,7 @@ function AdminConfig() {
   const handleClearCsv = async () => {
     if (!window.confirm("Delete the current results CSV file? This cannot be undone.")) return;
     try {
-      const res = await fetch("http://localhost:3000/admin/clear-csv", { method: "DELETE" });
+      const res = await fetch("https://backendforquiz.onrender.com/admin/clear-csv", { method: "DELETE" });
       const data = await res.json();
       alert(data.message);
     } catch (err) {
@@ -229,13 +229,13 @@ function AdminConfig() {
       {/* Navigation – now with three download buttons */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, flexWrap: "wrap", gap: 10 }}>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <button className="btn btn-secondary" onClick={() => window.open("http://localhost:3000/results-csv", "_blank")}>
+          <button className="btn btn-secondary" onClick={() => window.open("https://backendforquiz.onrender.com/results-csv", "_blank")}>
             📊 Download Results
           </button>
-          <button className="btn btn-secondary" onClick={() => window.open("http://localhost:3000/registrations-csv", "_blank")}>
+          <button className="btn btn-secondary" onClick={() => window.open("https://backendforquiz.onrender.com/registrations-csv", "_blank")}>
             📋 Download Registrations
           </button>
-          <button className="btn btn-secondary" onClick={() => window.open("http://localhost:3000/questions-csv", "_blank")}>
+          <button className="btn btn-secondary" onClick={() => window.open("https://backendforquiz.onrender.com/questions-csv", "_blank")}>
             📋 Download Questions
           </button>
         </div>
