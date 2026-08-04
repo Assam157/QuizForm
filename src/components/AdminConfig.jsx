@@ -1,14 +1,14 @@
- import React, { useState, useEffect, useRef } from "react";
+  import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 
 function AdminConfig() {
   const navigate = useNavigate();
   const [config, setConfig] = useState({
     startTime: "",
-    durationMinutes: 30,
-    positiveMarks: 1,
+    durationMinutes: 0,
+    positiveMarks: 0,
     negativeMarks: 0,
-    quizName: "Trivia Quiz",
+    quizName: "",
     registrationFields: {},
   });
   const [fields, setFields] = useState([]);
@@ -18,28 +18,30 @@ function AdminConfig() {
   const [editingName, setEditingName] = useState("");
   const [message, setMessage] = useState("");
   const [serverTime, setServerTime] = useState(null);
-  const [quizStatus, setQuizStatus] = useState(null);
-  const [resetting, setResetting] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [quizStatus, setQuizStatus] = useState({
+    isQuizOpen: false,
+    hasEnded: false,
+    startTime: null,
+    endTime: null,
+    durationMinutes: 0,
+    ranksFinalised: false,
+  });
+  const [pollingActive, setPollingActive] = useState(true);
+  const intervalRef = useRef(null);
 
-  // Store original quiz name loaded from server
-  const originalQuizNameRef = useRef("");
-
-  // Load config
+  // Load config (if any)
   useEffect(() => {
-    fetch("https://quizappbackend-xngu.onrender.com/admin/config")
+    fetch("http://localhost:3000/admin/config")
       .then((r) => r.json())
       .then((data) => {
         if (data.success) {
           const c = data.config;
-          const name = c.quizName || "Trivia Quiz";
-          originalQuizNameRef.current = name;
           setConfig({
-            startTime: new Date(c.startTime).toISOString().slice(0, 16),
-            durationMinutes: c.durationMinutes,
-            positiveMarks: c.positiveMarks ?? 1,
+            startTime: c.startTime ? new Date(c.startTime).toISOString().slice(0, 16) : "",
+            durationMinutes: c.durationMinutes ?? 0,
+            positiveMarks: c.positiveMarks ?? 0,
             negativeMarks: c.negativeMarks ?? 0,
-            quizName: name,
+            quizName: c.quizName || "",
             registrationFields: c.registrationFields || {},
           });
           const fieldArray = Object.entries(c.registrationFields || {}).map(
@@ -55,13 +57,14 @@ function AdminConfig() {
       });
   }, []);
 
-  // Fetch server time and quiz status every 5 seconds
+  // Poll server time and quiz status
   useEffect(() => {
     const fetchStatus = async () => {
+      if (!pollingActive) return;
       try {
         const [timeRes, statusRes] = await Promise.all([
-          fetch("https://quizappbackend-xngu.onrender.com/servertime"),
-          fetch("https://quizappbackend-xngu.onrender.com/quiz-status"),
+          fetch("http://localhost:3000/servertime"),
+          fetch("http://localhost:3000/quiz-status"),
         ]);
         const timeData = await timeRes.json();
         const statusData = await statusRes.json();
@@ -72,9 +75,13 @@ function AdminConfig() {
       }
     };
     fetchStatus();
-    const interval = setInterval(fetchStatus, 5000);
-    return () => clearInterval(interval);
-  }, []);
+    if (pollingActive) {
+      intervalRef.current = setInterval(fetchStatus, 5000);
+    }
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    };
+  }, [pollingActive]);
 
   // ---------- Field handlers ----------
   const toggleEnabled = (id) => {
@@ -150,48 +157,10 @@ function AdminConfig() {
     setNewFieldRequired(false);
   };
 
-  // ---------- Download helper ----------
-  const downloadZip = async (url, filename = "backup.zip") => {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const blob = await response.blob();
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(link.href);
-  };
-
-  // ---------- Submit config with auto backup on name change ----------
+  // ---------- Save config ----------
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const currentName = config.quizName.trim();
-    const originalName = originalQuizNameRef.current.trim();
 
-    // If quiz name changed, download backup ZIP first
-    if (currentName !== originalName) {
-      if (!window.confirm(`Quiz name changed from "${originalName}" to "${currentName}".\nA backup ZIP of the current data will be downloaded before saving.`)) {
-        return;
-      }
-      try {
-        setSaving(true);
-        // Get backup ZIP (backend endpoint /admin/backup-zip)
-        await downloadZip("https://quizappbackend-xngu.onrender.com/admin/backup-zip", `backup_${originalName.replace(/[^a-zA-Z0-9-_]/g, '_')}.zip`);
-        // Wait a moment for the download to start, then proceed
-        await new Promise(resolve => setTimeout(resolve, 500));
-      } catch (err) {
-        alert("Failed to download backup: " + err.message);
-        setSaving(false);
-        return;
-      } finally {
-        setSaving(false);
-      }
-    }
-
-    // Now proceed with normal config save
-    setSaving(true);
     const registrationFields = {};
     fields.forEach(({ name, enabled, required }) => {
       registrationFields[name] = { enabled, required };
@@ -202,65 +171,52 @@ function AdminConfig() {
       durationMinutes: parseInt(config.durationMinutes),
       positiveMarks: parseFloat(config.positiveMarks),
       negativeMarks: parseFloat(config.negativeMarks),
-      quizName: currentName,
+      quizName: config.quizName,
       registrationFields,
     };
 
-    try {
-      const res = await fetch("https://quizappbackend-xngu.onrender.com/admin/config", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setMessage("✅ Configuration updated! All questions have been reset.");
-        // Update original name to new one to avoid re‑prompt
-        originalQuizNameRef.current = currentName;
-        setTimeout(() => navigate("/manage-questions"), 1500);
-      } else {
-        setMessage("❌ Update failed: " + data.message);
-      }
-    } catch (err) {
-      setMessage("❌ Error: " + err.message);
-    } finally {
-      setSaving(false);
+    const res = await fetch("http://localhost:3000/admin/config", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data.success) {
+      setMessage("✅ Configuration updated! All questions have been reset.");
+      setPollingActive(true);
+      setTimeout(() => navigate("/manage-questions"), 1500);
+    } else {
+      setMessage("❌ Update failed: " + data.message);
     }
   };
 
-  // ---------- Reset Exam (with ZIP) ----------
-  const handleResetExam = async () => {
-    if (!window.confirm("Reset exam? This will clear all data and download a backup ZIP.")) return;
-    setResetting(true);
-    try {
-      const response = await fetch("https://quizappbackend-xngu.onrender.com/admin/reset-exam", {
-        method: "POST",
-      });
-      if (!response.ok) {
-        const text = await response.text();
-        throw new Error(text || `HTTP ${response.status}`);
-      }
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      const disposition = response.headers.get("Content-Disposition");
-      let filename = "backup.zip";
-      if (disposition && disposition.indexOf("filename=") !== -1) {
-        filename = disposition.split("filename=")[1].replace(/["']/g, "");
-      }
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
-      alert("Exam reset successfully. Backup ZIP downloaded.");
-      navigate("/manage-questions");
-    } catch (err) {
-      alert("Reset failed: " + err.message);
-      console.error("Reset error:", err);
-    } finally {
-      setResetting(false);
+  // ---------- RESET CONFIG – LOCAL ONLY, resets status too ----------
+  const handleResetConfig = () => {
+    if (!window.confirm("Reset ALL configuration to blank/default values? This will clear the quiz name, start time, marks, and extra fields. (CSV files will NOT be touched.)")) return;
+
+    setConfig({
+      startTime: "",
+      durationMinutes: 0,
+      positiveMarks: 0,
+      negativeMarks: 0,
+      quizName: "",
+      registrationFields: {},
+    });
+    setFields([]);
+    setMessage("🔄 Configuration reset to blank.");
+
+    setQuizStatus({
+      isQuizOpen: false,
+      hasEnded: false,
+      startTime: null,
+      endTime: null,
+      durationMinutes: 0,
+      ranksFinalised: false,
+    });
+    setPollingActive(false);
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
     }
   };
 
@@ -268,7 +224,7 @@ function AdminConfig() {
   const handleClearCsv = async () => {
     if (!window.confirm("Delete the current results CSV file? This cannot be undone.")) return;
     try {
-      const res = await fetch("https://quizappbackend-xngu.onrender.com/admin/clear-csv", { method: "DELETE" });
+      const res = await fetch("http://localhost:3000/admin/clear-csv", { method: "DELETE" });
       const data = await res.json();
       alert(data.message);
     } catch (err) {
@@ -284,17 +240,21 @@ function AdminConfig() {
   // ---------- Render ----------
   return (
     <div style={{ maxWidth: 900, margin: "30px auto", padding: 20 }}>
-      {/* Navigation */}
+      {/* Navigation – download buttons + manage questions + logout */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, flexWrap: "wrap", gap: 10 }}>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <button className="btn btn-secondary" onClick={() => window.open("https://quizappbackend-xngu.onrender.com/results-csv", "_blank")}>
+          <button className="btn btn-secondary" onClick={() => window.open("http://localhost:3000/results-csv", "_blank")}>
             📊 Download Results
           </button>
-          <button className="btn btn-secondary" onClick={() => window.open("https://quizappbackend-xngu.onrender.com/registrations-csv", "_blank")}>
+          <button className="btn btn-secondary" onClick={() => window.open("http://localhost:3000/registrations-csv", "_blank")}>
             📋 Download Registrations
           </button>
-          <button className="btn btn-secondary" onClick={() => window.open("https://quizappbackend-xngu.onrender.com/questions-csv", "_blank")}>
+          <button className="btn btn-secondary" onClick={() => window.open("http://localhost:3000/questions-csv", "_blank")}>
             📋 Download Questions
+          </button>
+          {/* NEW: Manual navigation to Manage Questions */}
+          <button className="btn btn-primary" onClick={() => navigate("/manage-questions")}>
+            📝 Manage Questions
           </button>
         </div>
         <button className="btn btn-danger" onClick={handleLogout}>
@@ -328,7 +288,7 @@ function AdminConfig() {
               <strong>Duration:</strong> {quizStatus.durationMinutes} min
             </div>
             <div>
-              <strong>Ranks Finalised:</strong> {serverTime?.ranksFinalised ? "✅ Yes" : "❌ No"}
+              <strong>Ranks Finalised:</strong> {quizStatus.ranksFinalised ? "✅ Yes" : "❌ No"}
             </div>
           </div>
         )}
@@ -348,9 +308,7 @@ function AdminConfig() {
             required
             className="form-control"
           />
-          <small className="form-hint" style={{ color: "#ffff" }}>
-            {config.quizName !== originalQuizNameRef.current ? "⚠️ Changing this will download a backup ZIP before saving." : ""}
-          </small>
+          <small className="form-hint" style={{ color: "#ffff" }}>Changing this will delete the old CSV and create a new one.</small>
         </div>
 
         {/* Start Time */}
@@ -414,7 +372,7 @@ function AdminConfig() {
 
         <h3 style={{ color: "#ffff" }}>Extra Registration Fields</h3>
 
-        {/* Fixed fields */}
+        {/* Fixed fields: Name and Email – always enabled and required */}
         <div style={{ marginBottom: "1rem" }}>
           <div style={{ fontWeight: "bold", marginBottom: "0.5rem" }}>Fixed Fields (always present)</div>
           <ul style={{ listStyle: "none", paddingLeft: 0 }}>
@@ -431,7 +389,7 @@ function AdminConfig() {
           </ul>
         </div>
 
-        {/* Extra fields */}
+        {/* List of extra fields */}
         {fields.length === 0 ? (
           <p style={{ color: "#888" }}>No extra fields defined.</p>
         ) : (
@@ -449,6 +407,7 @@ function AdminConfig() {
                 }}
               >
                 {editingId === field.id ? (
+                  // Edit mode
                   <>
                     <input
                       type="text"
@@ -531,11 +490,16 @@ function AdminConfig() {
         </div>
         <br />
 
-        <button type="submit" className="btn btn-success" style={{ marginRight: 10 }} disabled={saving}>
-          {saving ? "Processing..." : "💾 Save Configuration"}
+        <button type="submit" className="btn btn-success" style={{ marginRight: 10 }}>
+          💾 Save Configuration
         </button>
-        <button type="button" className="btn btn-warning" onClick={handleResetExam} disabled={resetting}>
-          {resetting ? "Resetting..." : "🔄 Reset Exam"}
+
+        <button
+          type="button"
+          className="btn btn-danger"
+          onClick={handleResetConfig}
+        >
+          🗑️ Reset All Config (blank)
         </button>
       </form>
 
