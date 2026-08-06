@@ -9,7 +9,7 @@ function ArchivedQuizzes() {
   const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
-    fetch("http://localhost:3000/admin/archived-quizzes")
+    fetch("https://quizappbackend-xngu.onrender.com/admin/archived-quizzes")
       .then((r) => r.json())
       .then((data) => {
         if (data.success) {
@@ -41,7 +41,7 @@ function ArchivedQuizzes() {
       default:
         return;
     }
-    window.open(`http://localhost:3000${url}`, "_blank");
+    window.open(`https://quizappbackend-xngu.onrender.com${url}`, "_blank");
   };
 
   const filteredQuizzes = quizzes.filter((q) =>
