@@ -1,4 +1,5 @@
-  import React, { useState, useEffect, useRef } from "react";
+//https://quizappbackend-xngu.onrender.com
+ import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 
 function AdminConfig() {
@@ -29,6 +30,9 @@ function AdminConfig() {
   const [pollingActive, setPollingActive] = useState(true);
   const intervalRef = useRef(null);
 
+  // NEW: store the initial quiz name to detect changes
+  const [prevQuizName, setPrevQuizName] = useState("");
+
   // Load config (if any)
   useEffect(() => {
     fetch("https://quizappbackend-xngu.onrender.com/admin/config")
@@ -44,6 +48,8 @@ function AdminConfig() {
             quizName: c.quizName || "",
             registrationFields: c.registrationFields || {},
           });
+          // store the original quiz name for comparison later
+          setPrevQuizName(c.quizName || "");
           const fieldArray = Object.entries(c.registrationFields || {}).map(
             ([name, { enabled, required }]) => ({
               id: name,
@@ -161,6 +167,9 @@ function AdminConfig() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    // Detect if quiz name changed
+    const isQuizNameChanged = config.quizName !== prevQuizName;
+
     const registrationFields = {};
     fields.forEach(({ name, enabled, required }) => {
       registrationFields[name] = { enabled, required };
@@ -173,6 +182,7 @@ function AdminConfig() {
       negativeMarks: parseFloat(config.negativeMarks),
       quizName: config.quizName,
       registrationFields,
+      isQuizNameChanged,   // <-- send the flag
     };
 
     const res = await fetch("https://quizappbackend-xngu.onrender.com/admin/config", {
@@ -182,7 +192,9 @@ function AdminConfig() {
     });
     const data = await res.json();
     if (data.success) {
-      setMessage("✅ Configuration updated! All questions have been reset.");
+      // update stored name to current (so further saves won't trigger reset unless name changes again)
+      setPrevQuizName(config.quizName);
+      setMessage("✅ Configuration updated!");
       setPollingActive(true);
       setTimeout(() => navigate("/manage-questions"), 1500);
     } else {
@@ -252,7 +264,6 @@ function AdminConfig() {
           <button className="btn btn-secondary" onClick={() => window.open("https://quizappbackend-xngu.onrender.com/questions-csv", "_blank")}>
             📋 Download Questions
           </button>
-          {/* NEW: Manual navigation to Manage Questions */}
           <button className="btn btn-primary" onClick={() => navigate("/manage-questions")}>
             📝 Manage Questions
           </button>
@@ -308,7 +319,7 @@ function AdminConfig() {
             required
             className="form-control"
           />
-          <small className="form-hint" style={{ color: "#ffff" }}>Changing this will delete the old CSV and create a new one.</small>
+          <small className="form-hint" style={{ color: "#ffff" }}>Changing this will delete all existing questions and reset CSVs.</small>
         </div>
 
         {/* Start Time */}
