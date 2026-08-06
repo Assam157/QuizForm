@@ -1,5 +1,4 @@
-
- import React, { useState, useEffect, useRef } from "react";
+  import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 
 function AdminConfig() {
@@ -30,10 +29,8 @@ function AdminConfig() {
   const [pollingActive, setPollingActive] = useState(true);
   const intervalRef = useRef(null);
 
-  // NEW: store the initial quiz name to detect changes
   const [prevQuizName, setPrevQuizName] = useState("");
 
-  // Load config (if any)
   useEffect(() => {
     fetch("https://quizappbackend-xngu.onrender.com/admin/config")
       .then((r) => r.json())
@@ -48,7 +45,6 @@ function AdminConfig() {
             quizName: c.quizName || "",
             registrationFields: c.registrationFields || {},
           });
-          // store the original quiz name for comparison later
           setPrevQuizName(c.quizName || "");
           const fieldArray = Object.entries(c.registrationFields || {}).map(
             ([name, { enabled, required }]) => ({
@@ -89,7 +85,7 @@ function AdminConfig() {
     };
   }, [pollingActive]);
 
-  // ---------- Field handlers ----------
+  // Field handlers (unchanged)
   const toggleEnabled = (id) => {
     setFields((prev) =>
       prev.map((f) => (f.id === id ? { ...f, enabled: !f.enabled } : f))
@@ -163,11 +159,9 @@ function AdminConfig() {
     setNewFieldRequired(false);
   };
 
-  // ---------- Save config ----------
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    // Detect if quiz name changed
     const isQuizNameChanged = config.quizName !== prevQuizName;
 
     const registrationFields = {};
@@ -182,7 +176,7 @@ function AdminConfig() {
       negativeMarks: parseFloat(config.negativeMarks),
       quizName: config.quizName,
       registrationFields,
-      isQuizNameChanged,   // <-- send the flag
+      isQuizNameChanged,
     };
 
     const res = await fetch("https://quizappbackend-xngu.onrender.com/admin/config", {
@@ -192,7 +186,6 @@ function AdminConfig() {
     });
     const data = await res.json();
     if (data.success) {
-      // update stored name to current (so further saves won't trigger reset unless name changes again)
       setPrevQuizName(config.quizName);
       setMessage("✅ Configuration updated!");
       setPollingActive(true);
@@ -202,7 +195,6 @@ function AdminConfig() {
     }
   };
 
-  // ---------- RESET CONFIG – LOCAL ONLY, resets status too ----------
   const handleResetConfig = () => {
     if (!window.confirm("Reset ALL configuration to blank/default values? This will clear the quiz name, start time, marks, and extra fields. (CSV files will NOT be touched.)")) return;
 
@@ -232,7 +224,6 @@ function AdminConfig() {
     }
   };
 
-  // ---------- Manual Clear CSV ----------
   const handleClearCsv = async () => {
     if (!window.confirm("Delete the current results CSV file? This cannot be undone.")) return;
     try {
@@ -249,10 +240,9 @@ function AdminConfig() {
     navigate("/admin-login");
   };
 
-  // ---------- Render ----------
   return (
     <div style={{ maxWidth: 900, margin: "30px auto", padding: 20 }}>
-      {/* Navigation – download buttons + manage questions + logout */}
+      {/* Navigation – added "View Past Quizzes" button */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, flexWrap: "wrap", gap: 10 }}>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           <button className="btn btn-secondary" onClick={() => window.open("https://quizappbackend-xngu.onrender.com/results-csv", "_blank")}>
@@ -267,13 +257,17 @@ function AdminConfig() {
           <button className="btn btn-primary" onClick={() => navigate("/manage-questions")}>
             📝 Manage Questions
           </button>
+          {/* NEW: Button to view archived quizzes */}
+          <button className="btn btn-info" onClick={() => navigate("/archived-quizzes")}>
+            📜 View Past Quizzes
+          </button>
         </div>
         <button className="btn btn-danger" onClick={handleLogout}>
           🚪 Logout
         </button>
       </div>
 
-      {/* Server Time & Quiz Status */}
+      {/* Server Time & Quiz Status (unchanged) */}
       <div style={{ background: "#f8f9fa", padding: "1rem", borderRadius: "var(--radius)", marginBottom: "1.5rem" }}>
         <h4 style={{ marginTop: 0 }}>🕒 Server Status</h4>
         {serverTime && (
@@ -383,7 +377,7 @@ function AdminConfig() {
 
         <h3 style={{ color: "#ffff" }}>Extra Registration Fields</h3>
 
-        {/* Fixed fields: Name and Email – always enabled and required */}
+        {/* Fixed fields */}
         <div style={{ marginBottom: "1rem" }}>
           <div style={{ fontWeight: "bold", marginBottom: "0.5rem" }}>Fixed Fields (always present)</div>
           <ul style={{ listStyle: "none", paddingLeft: 0 }}>
@@ -400,7 +394,7 @@ function AdminConfig() {
           </ul>
         </div>
 
-        {/* List of extra fields */}
+        {/* Extra fields list */}
         {fields.length === 0 ? (
           <p style={{ color: "#888" }}>No extra fields defined.</p>
         ) : (
@@ -418,7 +412,6 @@ function AdminConfig() {
                 }}
               >
                 {editingId === field.id ? (
-                  // Edit mode
                   <>
                     <input
                       type="text"
