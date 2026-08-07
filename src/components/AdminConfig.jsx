@@ -300,7 +300,7 @@ function AdminConfig() {
         )}
       </div>
 
-      {/* Toggle Button */}
+      {/* Toggle Button – arrow direction follows standard: ▼ when collapsed, ▲ when expanded */}
       <button
         onClick={() => setShowConfig(!showConfig)}
         style={{
@@ -314,10 +314,10 @@ function AdminConfig() {
           marginBottom: "16px",
         }}
       >
-        {showConfig ? "🔽 Hide Configuration" : "🔼 Show Configuration"}
+        {showConfig ? "▲ Hide Configuration" : "▼ Show Configuration"}
       </button>
 
-      {/* Configuration Form - conditionally rendered */}
+      {/* Configuration Form – conditionally rendered */}
       {showConfig && (
         <>
           <h2 style={{ color: "#000000" }}>⚙️ Master Exam Configuration</h2>
@@ -450,7 +450,6 @@ function AdminConfig() {
                       </>
                     ) : (
                       <>
-                        {/* Field name in white */}
                         <span style={{ minWidth: "120px", fontWeight: "bold", color: "#fff" }}>{field.name}</span>
                         <label style={{ color: "#fff" }}>
                           <input
