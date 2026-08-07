@@ -1,8 +1,9 @@
-  import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 
 function AdminConfig() {
   const navigate = useNavigate();
+  const [showConfig, setShowConfig] = useState(false); // Toggle form visibility
   const [config, setConfig] = useState({
     startTime: "",
     durationMinutes: 0,
@@ -85,7 +86,7 @@ function AdminConfig() {
     };
   }, [pollingActive]);
 
-  // Field handlers (unchanged)
+  // Field handlers
   const toggleEnabled = (id) => {
     setFields((prev) =>
       prev.map((f) => (f.id === id ? { ...f, enabled: !f.enabled } : f))
@@ -241,10 +242,17 @@ function AdminConfig() {
   };
 
   return (
-    <div style={{ maxWidth: 900, margin: "30px auto", padding: 20 }}>
-      {/* Navigation – added "View Past Quizzes" button */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, flexWrap: "wrap", gap: 10 }}>
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+    <div style={{ maxWidth: 1000, margin: "30px auto", padding: "20px", backgroundColor: "#f5f7fa", borderRadius: "12px" }}>
+      {/* Navigation Bar */}
+      <div style={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        flexWrap: "wrap",
+        gap: "10px",
+        marginBottom: "20px"
+      }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
           <button className="btn btn-secondary" onClick={() => window.open("https://quizappbackend-xngu.onrender.com/results-csv", "_blank")}>
             📊 Download Results
           </button>
@@ -257,7 +265,6 @@ function AdminConfig() {
           <button className="btn btn-primary" onClick={() => navigate("/manage-questions")}>
             📝 Manage Questions
           </button>
-          {/* NEW: Button to view archived quizzes */}
           <button className="btn btn-info" onClick={() => navigate("/archived-quizzes")}>
             📜 View Past Quizzes
           </button>
@@ -267,19 +274,29 @@ function AdminConfig() {
         </button>
       </div>
 
-      {/* Server Time & Quiz Status (unchanged) */}
-      <div style={{ background: "#f8f9fa", padding: "1rem", borderRadius: "var(--radius)", marginBottom: "1.5rem" }}>
-        <h4 style={{ marginTop: 0 }}>🕒 Server Status</h4>
+      {/* Server Status */}
+      <div style={{
+        backgroundColor: "#ffffff",
+        padding: "1rem",
+        borderRadius: "8px",
+        boxShadow: "0 2px 6px rgba(0,0,0,0.05)",
+        marginBottom: "1.5rem",
+        color: "#000"
+      }}>
+        <h4 style={{ marginTop: 0, color: "#000" }}>🕒 Server Status</h4>
         {serverTime && (
-          <div>
+          <div style={{ color: "#000" }}>
             <strong>Server Time (IST):</strong> {serverTime.serverTimeIST}
           </div>
         )}
         {quizStatus && (
-          <div>
+          <div style={{ color: "#000" }}>
             <div>
               <strong>Quiz Status:</strong>{" "}
-              <span style={{ color: quizStatus.isQuizOpen ? "green" : quizStatus.hasEnded ? "red" : "orange" }}>
+              <span style={{
+                color: quizStatus.isQuizOpen ? "green" : quizStatus.hasEnded ? "red" : "orange",
+                fontWeight: "bold"
+              }}>
                 {quizStatus.isQuizOpen ? "🟢 Open" : quizStatus.hasEnded ? "🔴 Ended" : "🟡 Waiting"}
               </span>
             </div>
@@ -299,215 +316,260 @@ function AdminConfig() {
         )}
       </div>
 
-      <h2 style={{ color: "#000000" }}>⚙️ Master Exam Configuration</h2>
+      {/* Manage Quiz Toggle Button */}
+      <button
+        onClick={() => setShowConfig(!showConfig)}
+        style={{
+          backgroundColor: "#007bff",
+          color: "#fff",
+          border: "none",
+          padding: "10px 24px",
+          borderRadius: "6px",
+          fontSize: "1.1rem",
+          cursor: "pointer",
+          marginBottom: "20px",
+          fontWeight: "bold"
+        }}
+      >
+        {showConfig ? "🔽 Hide Exam Configuration" : "🔼 Manage Quiz Configuration"}
+      </button>
 
-      <form onSubmit={handleSubmit}>
-        {/* Quiz Name */}
-        <div className="form-group">
-          <label className="form-label">Quiz Name</label>
-          <input
-            type="text"
-            name="quizName"
-            value={config.quizName}
-            onChange={(e) => setConfig((prev) => ({ ...prev, quizName: e.target.value }))}
-            required
-            className="form-control"
-          />
-          <small className="form-hint" style={{ color: "#ffff" }}>Changing this will delete all existing questions and reset CSVs.</small>
-        </div>
+      {/* Configuration Form – conditionally rendered */}
+      {showConfig && (
+        <div style={{
+          backgroundColor: "#ffffff",
+          padding: "24px",
+          borderRadius: "10px",
+          boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+          color: "#000"
+        }}>
+          <h2 style={{ color: "#000", marginTop: 0 }}>⚙️ Master Exam Configuration</h2>
 
-        {/* Start Time */}
-        <div className="form-group">
-          <label className="form-label">Start Time (IST)</label>
-          <input
-            type="datetime-local"
-            name="startTime"
-            value={config.startTime}
-            onChange={(e) => setConfig((prev) => ({ ...prev, startTime: e.target.value }))}
-            required
-            className="form-control"
-          />
-        </div>
+          <form onSubmit={handleSubmit}>
+            {/* Quiz Name */}
+            <div className="form-group" style={{ marginBottom: "16px" }}>
+              <label className="form-label" style={{ color: "#000", fontWeight: "600" }}>Quiz Name</label>
+              <input
+                type="text"
+                name="quizName"
+                value={config.quizName}
+                onChange={(e) => setConfig((prev) => ({ ...prev, quizName: e.target.value }))}
+                required
+                className="form-control"
+                style={{ color: "#000", borderColor: "#ccc" }}
+              />
+              <small style={{ color: "#555" }}>Changing this will delete all existing questions and reset CSVs.</small>
+            </div>
 
-        {/* Duration */}
-        <div className="form-group">
-          <label className="form-label">Duration (minutes)</label>
-          <input
-            type="number"
-            name="durationMinutes"
-            value={config.durationMinutes}
-            onChange={(e) => setConfig((prev) => ({ ...prev, durationMinutes: parseFloat(e.target.value) }))}
-            required
-            min="1"
-            className="form-control"
-          />
-        </div>
+            {/* Start Time */}
+            <div className="form-group" style={{ marginBottom: "16px" }}>
+              <label className="form-label" style={{ color: "#000", fontWeight: "600" }}>Start Time (IST)</label>
+              <input
+                type="datetime-local"
+                name="startTime"
+                value={config.startTime}
+                onChange={(e) => setConfig((prev) => ({ ...prev, startTime: e.target.value }))}
+                required
+                className="form-control"
+                style={{ color: "#000", borderColor: "#ccc" }}
+              />
+            </div>
 
-        {/* Positive Marks */}
-        <div className="form-group">
-          <label className="form-label">Positive Marks per Question</label>
-          <input
-            type="number"
-            name="positiveMarks"
-            value={config.positiveMarks}
-            onChange={(e) => setConfig((prev) => ({ ...prev, positiveMarks: parseFloat(e.target.value) }))}
-            required
-            min="0"
-            step="0.5"
-            className="form-control"
-          />
-          <small className="form-hint" style={{ color: "#ffff" }}>Marks for correct answer</small>
-        </div>
+            {/* Duration */}
+            <div className="form-group" style={{ marginBottom: "16px" }}>
+              <label className="form-label" style={{ color: "#000", fontWeight: "600" }}>Duration (minutes)</label>
+              <input
+                type="number"
+                name="durationMinutes"
+                value={config.durationMinutes}
+                onChange={(e) => setConfig((prev) => ({ ...prev, durationMinutes: parseFloat(e.target.value) }))}
+                required
+                min="1"
+                className="form-control"
+                style={{ color: "#000", borderColor: "#ccc" }}
+              />
+            </div>
 
-        {/* Negative Marks */}
-        <div className="form-group">
-          <label className="form-label">Negative Marks per Question</label>
-          <input
-            type="number"
-            name="negativeMarks"
-            value={config.negativeMarks}
-            onChange={(e) => setConfig((prev) => ({ ...prev, negativeMarks: parseFloat(e.target.value) }))}
-            required
-            min="0"
-            step="0.5"
-            className="form-control"
-          />
-          <small className="form-hint" style={{ color: "#ffff" }}>Penalty for wrong answer</small>
-        </div>
+            {/* Positive Marks */}
+            <div className="form-group" style={{ marginBottom: "16px" }}>
+              <label className="form-label" style={{ color: "#000", fontWeight: "600" }}>Positive Marks per Question</label>
+              <input
+                type="number"
+                name="positiveMarks"
+                value={config.positiveMarks}
+                onChange={(e) => setConfig((prev) => ({ ...prev, positiveMarks: parseFloat(e.target.value) }))}
+                required
+                min="0"
+                step="0.5"
+                className="form-control"
+                style={{ color: "#000", borderColor: "#ccc" }}
+              />
+              <small style={{ color: "#555" }}>Marks for correct answer</small>
+            </div>
 
-        <h3 style={{ color: "#ffff" }}>Extra Registration Fields</h3>
+            {/* Negative Marks */}
+            <div className="form-group" style={{ marginBottom: "16px" }}>
+              <label className="form-label" style={{ color: "#000", fontWeight: "600" }}>Negative Marks per Question</label>
+              <input
+                type="number"
+                name="negativeMarks"
+                value={config.negativeMarks}
+                onChange={(e) => setConfig((prev) => ({ ...prev, negativeMarks: parseFloat(e.target.value) }))}
+                required
+                min="0"
+                step="0.5"
+                className="form-control"
+                style={{ color: "#000", borderColor: "#ccc" }}
+              />
+              <small style={{ color: "#555" }}>Penalty for wrong answer</small>
+            </div>
 
-        {/* Fixed fields */}
-        <div style={{ marginBottom: "1rem" }}>
-          <div style={{ fontWeight: "bold", marginBottom: "0.5rem" }}>Fixed Fields (always present)</div>
-          <ul style={{ listStyle: "none", paddingLeft: 0 }}>
-            <li style={{ display: "flex", alignItems: "center", gap: "12px", padding: "8px 0", borderBottom: "1px solid #eee" }}>
-              <span style={{ color: "#ffff", minWidth: "120px", fontWeight: "bold" }}>Name</span>
-              <span style={{ color: "#ffff" }}>✅ Enabled</span>
-              <span style={{ color: "#ffff" }}>🔒 Required</span>
-            </li>
-            <li style={{ display: "flex", alignItems: "center", gap: "12px", padding: "8px 0", borderBottom: "1px solid #eee" }}>
-              <span style={{ color: "#ffff", minWidth: "120px", fontWeight: "bold" }}>Email</span>
-              <span style={{ color: "#ffff" }}>✅ Enabled</span>
-              <span style={{ color: "#ffff" }}>🔒 Required</span>
-            </li>
-          </ul>
-        </div>
+            <h3 style={{ color: "#000" }}>Extra Registration Fields</h3>
 
-        {/* Extra fields list */}
-        {fields.length === 0 ? (
-          <p style={{ color: "#888" }}>No extra fields defined.</p>
-        ) : (
-          <ul style={{ listStyle: "none", paddingLeft: 0 }}>
-            {fields.map((field) => (
-              <li
-                key={field.id}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "12px",
-                  padding: "8px 0",
-                  borderBottom: "1px solid #eee",
-                  flexWrap: "wrap",
-                }}
+            {/* Fixed fields */}
+            <div style={{ marginBottom: "1rem" }}>
+              <div style={{ fontWeight: "bold", marginBottom: "0.5rem", color: "#000" }}>Fixed Fields (always present)</div>
+              <ul style={{ listStyle: "none", paddingLeft: 0 }}>
+                <li style={{ display: "flex", alignItems: "center", gap: "12px", padding: "8px 0", borderBottom: "1px solid #e0e0e0", color: "#000" }}>
+                  <span style={{ minWidth: "120px", fontWeight: "bold", color: "#000" }}>Name</span>
+                  <span style={{ color: "#000" }}>✅ Enabled</span>
+                  <span style={{ color: "#000" }}>🔒 Required</span>
+                </li>
+                <li style={{ display: "flex", alignItems: "center", gap: "12px", padding: "8px 0", borderBottom: "1px solid #e0e0e0", color: "#000" }}>
+                  <span style={{ minWidth: "120px", fontWeight: "bold", color: "#000" }}>Email</span>
+                  <span style={{ color: "#000" }}>✅ Enabled</span>
+                  <span style={{ color: "#000" }}>🔒 Required</span>
+                </li>
+              </ul>
+            </div>
+
+            {/* Extra fields list */}
+            {fields.length === 0 ? (
+              <p style={{ color: "#555" }}>No extra fields defined.</p>
+            ) : (
+              <ul style={{ listStyle: "none", paddingLeft: 0 }}>
+                {fields.map((field) => (
+                  <li
+                    key={field.id}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "12px",
+                      padding: "8px 0",
+                      borderBottom: "1px solid #e0e0e0",
+                      flexWrap: "wrap",
+                      color: "#000"
+                    }}
+                  >
+                    {editingId === field.id ? (
+                      <>
+                        <input
+                          type="text"
+                          value={editingName}
+                          onChange={(e) => setEditingName(e.target.value)}
+                          style={{ flex: "1", minWidth: "120px", color: "#000", borderColor: "#ccc" }}
+                          className="form-control"
+                        />
+                        <button type="button" className="btn btn-success btn-sm" onClick={saveEdit}>
+                          Save
+                        </button>
+                        <button type="button" className="btn btn-secondary btn-sm" onClick={cancelEdit}>
+                          Cancel
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <span style={{ minWidth: "120px", fontWeight: "bold", color: "#000" }}>{field.name}</span>
+                        <label style={{ color: "#000" }}>
+                          <input
+                            type="checkbox"
+                            checked={field.enabled}
+                            onChange={() => toggleEnabled(field.id)}
+                          />
+                          Enabled
+                        </label>
+                        <select
+                          value={field.required ? "required" : "optional"}
+                          onChange={(e) => changeRequired(field.id, e.target.value)}
+                          disabled={!field.enabled}
+                          style={{ padding: "2px 6px", color: "#000", borderColor: "#ccc" }}
+                          className="form-control"
+                        >
+                          <option value="required">Required</option>
+                          <option value="optional">Optional</option>
+                        </select>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => startEdit(field.id)}
+                        >
+                          ✎ Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-danger btn-sm"
+                          onClick={() => deleteField(field.id)}
+                        >
+                          ✕
+                        </button>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {/* Add new field */}
+            <div style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "10px", flexWrap: "wrap" }}>
+              <input
+                type="text"
+                placeholder="New field name (e.g., city, school)"
+                value={newFieldName}
+                onChange={(e) => setNewFieldName(e.target.value)}
+                className="form-control"
+                style={{ flex: "1", minWidth: "150px", color: "#000", borderColor: "#ccc" }}
+              />
+              <select
+                value={newFieldRequired ? "required" : "optional"}
+                onChange={(e) => setNewFieldRequired(e.target.value === "required")}
+                className="form-control"
+                style={{ padding: "4px 6px", color: "#000", borderColor: "#ccc" }}
               >
-                {editingId === field.id ? (
-                  <>
-                    <input
-                      type="text"
-                      value={editingName}
-                      onChange={(e) => setEditingName(e.target.value)}
-                      style={{ flex: "1", minWidth: "120px" }}
-                      className="form-control"
-                    />
-                    <button type="button" className="btn btn-success btn-sm" onClick={saveEdit}>
-                      Save
-                    </button>
-                    <button type="button" className="btn btn-secondary btn-sm" onClick={cancelEdit}>
-                      Cancel
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <span style={{ minWidth: "120px", fontWeight: "bold" }}>{field.name}</span>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={field.enabled}
-                        onChange={() => toggleEnabled(field.id)}
-                      />
-                      Enabled
-                    </label>
-                    <select
-                      value={field.required ? "required" : "optional"}
-                      onChange={(e) => changeRequired(field.id, e.target.value)}
-                      disabled={!field.enabled}
-                      style={{ padding: "2px 6px" }}
-                      className="form-control"
-                    >
-                      <option value="required">Required</option>
-                      <option value="optional">Optional</option>
-                    </select>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      onClick={() => startEdit(field.id)}
-                    >
-                      ✎ Edit
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-danger btn-sm"
-                      onClick={() => deleteField(field.id)}
-                    >
-                      ✕
-                    </button>
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
+                <option value="optional">Optional</option>
+                <option value="required">Required</option>
+              </select>
+              <button type="button" className="btn btn-primary" onClick={addField}>
+                Add Field
+              </button>
+            </div>
+            <br />
 
-        {/* Add new field */}
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "10px", flexWrap: "wrap" }}>
-          <input
-            type="text"
-            placeholder="New field name (e.g., city, school)"
-            value={newFieldName}
-            onChange={(e) => setNewFieldName(e.target.value)}
-            className="form-control"
-            style={{ flex: "1", minWidth: "150px" }}
-          />
-          <select
-            value={newFieldRequired ? "required" : "optional"}
-            onChange={(e) => setNewFieldRequired(e.target.value === "required")}
-            className="form-control"
-            style={{ padding: "4px 6px" }}
-          >
-            <option value="optional">Optional</option>
-            <option value="required">Required</option>
-          </select>
-          <button type="button" className="btn btn-primary" onClick={addField}>
-            Add Field
-          </button>
+            <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
+              <button type="submit" className="btn btn-success">
+                💾 Save Configuration
+              </button>
+
+              <button
+                type="button"
+                className="btn btn-danger"
+                onClick={handleResetConfig}
+              >
+                🗑️ Reset All Config (blank)
+              </button>
+
+              <button
+                type="button"
+                className="btn btn-warning"
+                onClick={handleClearCsv}
+              >
+                🗑️ Clear Current Results CSV
+              </button>
+            </div>
+          </form>
+
+          {message && <p style={{ marginTop: 15, color: message.includes("✅") ? "green" : "red", fontWeight: "bold" }}>{message}</p>}
         </div>
-        <br />
-
-        <button type="submit" className="btn btn-success" style={{ marginRight: 10 }}>
-          💾 Save Configuration
-        </button>
-
-        <button
-          type="button"
-          className="btn btn-danger"
-          onClick={handleResetConfig}
-        >
-          🗑️ Reset All Config (blank)
-        </button>
-      </form>
-
-      {message && <p style={{ marginTop: 15, color: message.includes("✅") ? "green" : "red" }}>{message}</p>}
+      )}
     </div>
   );
 }
