@@ -1,4 +1,4 @@
- import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
 function ArchivedQuizzes() {
@@ -7,8 +7,14 @@ function ArchivedQuizzes() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
+  const [deleting, setDeleting] = useState(false); // for UI feedback
 
   useEffect(() => {
+    fetchQuizzes();
+  }, []);
+
+  const fetchQuizzes = () => {
+    setLoading(true);
     fetch("https://quizappbackend-xngu.onrender.com/admin/archived-quizzes")
       .then((r) => r.json())
       .then((data) => {
@@ -23,9 +29,9 @@ function ArchivedQuizzes() {
         setError("Network error: " + err.message);
         setLoading(false);
       });
-  }, []);
+  };
 
-  // Download functions for the three CSV types
+  // Download functions
   const downloadCsv = (quizName, type) => {
     let url;
     switch (type) {
@@ -44,6 +50,53 @@ function ArchivedQuizzes() {
     window.open(`https://quizappbackend-xngu.onrender.com${url}`, "_blank");
   };
 
+  // Delete a single quiz
+  const deleteQuiz = async (quizName) => {
+    if (!window.confirm(`Are you sure you want to delete the archived quiz "${quizName}"? This action cannot be undone.`)) {
+      return;
+    }
+    setDeleting(true);
+    try {
+      const response = await fetch(
+        `https://quizappbackend-xngu.onrender.com/admin/archived-quizzes/${encodeURIComponent(quizName)}`,
+        { method: "DELETE" }
+      );
+      const data = await response.json();
+      if (data.success) {
+        setQuizzes((prev) => prev.filter((q) => q.quizName !== quizName));
+        setError("");
+      } else {
+        setError(data.message || "Failed to delete quiz.");
+      }
+    } catch (err) {
+      setError("Network error: " + err.message);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  // Delete all archived quizzes
+  const deleteAllQuizzes = async () => {
+    if (!window.confirm("Are you sure you want to delete ALL archived quizzes? This action cannot be undone.")) {
+      return;
+    }
+    setDeleting(true);
+    try {
+      const response = await fetch("https://quizappbackend-xngu.onrender.com/admin/archived-quizzes", { method: "DELETE" });
+      const data = await response.json();
+      if (data.success) {
+        setQuizzes([]);
+        setError("");
+      } else {
+        setError(data.message || "Failed to delete all quizzes.");
+      }
+    } catch (err) {
+      setError("Network error: " + err.message);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const filteredQuizzes = quizzes.filter((q) =>
     q.quizName.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -51,9 +104,21 @@ function ArchivedQuizzes() {
   return (
     <div style={{ maxWidth: 1100, margin: "30px auto", padding: 20 }}>
       <h2>📜 Past Quizzes (Archived)</h2>
-      <button className="btn btn-secondary" onClick={() => navigate(-1)} style={{ marginBottom: 20 }}>
-        ← Back to Admin
-      </button>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+        <button className="btn btn-secondary" onClick={() => navigate(-1)}>
+          ← Back to Admin
+        </button>
+        {quizzes.length > 0 && (
+          <button
+            className="btn btn-danger"
+            onClick={deleteAllQuizzes}
+            disabled={deleting}
+            style={{ marginLeft: 10 }}
+          >
+            🗑️ Delete All
+          </button>
+        )}
+      </div>
 
       <div style={{ marginBottom: 20, display: "flex", gap: 10, alignItems: "center" }}>
         <input
@@ -112,14 +177,34 @@ function ArchivedQuizzes() {
                       <td style={{ padding: 10, border: "1px solid #ddd", textAlign: "center" }}>{q.count}</td>
                       <td style={{ padding: 10, border: "1px solid #ddd", textAlign: "center" }}>
                         <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", justifyContent: "center" }}>
-                          <button className="btn btn-primary btn-sm" onClick={() => downloadCsv(q.quizName, "results")}>
+                          <button
+                            className="btn btn-primary btn-sm"
+                            onClick={() => downloadCsv(q.quizName, "results")}
+                            disabled={deleting}
+                          >
                             📊 Results
                           </button>
-                          <button className="btn btn-success btn-sm" onClick={() => downloadCsv(q.quizName, "registrations")}>
+                          <button
+                            className="btn btn-success btn-sm"
+                            onClick={() => downloadCsv(q.quizName, "registrations")}
+                            disabled={deleting}
+                          >
                             📋 Registrations
                           </button>
-                          <button className="btn btn-info btn-sm" onClick={() => downloadCsv(q.quizName, "questions")}>
+                          <button
+                            className="btn btn-info btn-sm"
+                            onClick={() => downloadCsv(q.quizName, "questions")}
+                            disabled={deleting}
+                          >
                             📝 Questions
+                          </button>
+                          <button
+                            className="btn btn-danger btn-sm"
+                            onClick={() => deleteQuiz(q.quizName)}
+                            disabled={deleting}
+                            style={{ background: "#dc3545", borderColor: "#dc3545" }}
+                          >
+                            🗑️ Delete
                           </button>
                         </div>
                       </td>
