@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { apiFetch } from "./api.js";
+import { apiFetch } from "../api.js";
 
 function AdminConfig() {
   const navigate = useNavigate();
