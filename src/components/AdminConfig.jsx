@@ -1,6 +1,6 @@
  import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-
+import {apiFetch} from "./api.js";
 function AdminConfig() {
   const navigate = useNavigate();
   const [showConfig, setShowConfig] = useState(true); // Toggle state
@@ -34,7 +34,7 @@ function AdminConfig() {
   const [prevQuizName, setPrevQuizName] = useState("");
 
   useEffect(() => {
-    fetch("https://ascent-halt-glorify.ngrok-free.dev/admin/config")
+    apiFetch("/admin/config")
       .then((r) => r.json())
       .then((data) => {
         if (data.success) {
@@ -67,8 +67,8 @@ function AdminConfig() {
       if (!pollingActive) return;
       try {
         const [timeRes, statusRes] = await Promise.all([
-          fetch("https://ascent-halt-glorify.ngrok-free.dev/servertime"),
-          fetch("https://ascent-halt-glorify.ngrok-free.dev/quiz-status"),
+          apiFetch("/servertime"),
+          apiFetch("/quiz-status"),
         ]);
         const timeData = await timeRes.json();
         const statusData = await statusRes.json();
@@ -181,7 +181,7 @@ function AdminConfig() {
       isQuizNameChanged,
     };
 
-    const res = await fetch("https://ascent-halt-glorify.ngrok-free.dev/admin/config", {
+    const res = await apiFetch("/admin/config", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -229,7 +229,7 @@ function AdminConfig() {
   const handleClearCsv = async () => {
     if (!window.confirm("Delete the current results CSV file? This cannot be undone.")) return;
     try {
-      const res = await fetch("https://ascent-halt-glorify.ngrok-free.dev/admin/clear-csv", { method: "DELETE" });
+      const res = await apiFetch("/admin/clear-csv", { method: "DELETE" });
       const data = await res.json();
       alert(data.message);
     } catch (err) {
