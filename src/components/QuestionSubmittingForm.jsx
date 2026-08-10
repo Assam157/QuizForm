@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./FormCss.css";
-import { apiFetch } from "./api.js";
+import { apiFetch } from "../api.js";
 
 function PostQuestionForm() {
   const navigate = useNavigate();
