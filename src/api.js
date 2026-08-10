@@ -1,5 +1,3 @@
-// src/api.js
-
 const API_BASE_URL =
   "https://ascent-halt-glorify.ngrok-free.dev";
 
@@ -8,14 +6,19 @@ export async function apiFetch(path, options = {}) {
     options.body instanceof FormData;
 
   const headers = {
+    // IMPORTANT:
+    // Do not set Content-Type for FormData.
+    // The browser creates multipart/form-data + boundary.
     ...(isFormData
       ? {}
       : {
           "Content-Type": "application/json",
         }),
 
-    // Keep any headers supplied by the component,
-    // such as x-admin-key.
+    // Required to bypass ngrok's browser warning page
+    "ngrok-skip-browser-warning": "true",
+
+    // Preserve headers supplied by components
     ...(options.headers || {}),
   };
 
@@ -32,7 +35,6 @@ export async function apiFetch(path, options = {}) {
 
   const text = await response.text();
 
-  // Handle HTTP errors
   if (!response.ok) {
     throw new Error(
       `API ${response.status}: ${text.substring(
@@ -42,25 +44,22 @@ export async function apiFetch(path, options = {}) {
     );
   }
 
-  // Make sure the backend actually returned JSON.
-  // This prevents:
-  // Unexpected token '<', "<!DOCTYPE..."
   if (!contentType.includes("application/json")) {
     throw new Error(
       `Expected JSON but received ${contentType}: ${text.substring(
         0,
-        300
+        500
       )}`
     );
   }
 
   try {
     return JSON.parse(text);
-  } catch (err) {
+  } catch {
     throw new Error(
       `Invalid JSON response: ${text.substring(
         0,
-        300
+        500
       )}`
     );
   }
