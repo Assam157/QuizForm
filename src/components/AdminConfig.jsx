@@ -34,7 +34,7 @@ function AdminConfig() {
   const [prevQuizName, setPrevQuizName] = useState("");
 
   useEffect(() => {
-    fetch(" https://ascent-halt-glorify.ngrok-free.dev/admin/config")
+    fetch("https://ascent-halt-glorify.ngrok-free.dev/admin/config")
       .then((r) => r.json())
       .then((data) => {
         if (data.success) {
@@ -181,7 +181,7 @@ function AdminConfig() {
       isQuizNameChanged,
     };
 
-    const res = await fetch(" https://ascent-halt-glorify.ngrok-free.dev/admin/config", {
+    const res = await fetch("https://ascent-halt-glorify.ngrok-free.dev/admin/config", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
